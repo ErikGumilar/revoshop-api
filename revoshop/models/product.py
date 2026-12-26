@@ -1,6 +1,7 @@
 from sqlalchemy import true
 
 from revoshop.extensions import db
+from revoshop.models.order import order_items
 
 
 class Product(db.Model):
@@ -27,3 +28,6 @@ class Product(db.Model):
     )
 
     category = db.relationship("Category", back_populates="products")
+    orders = db.relationship(
+        "Order", secondary=order_items, back_populates="products", viewonly=True
+    )
