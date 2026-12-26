@@ -31,3 +31,15 @@ class Product(db.Model):
     orders = db.relationship(
         "Order", secondary=order_items, back_populates="products", viewonly=True
     )
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "description": self.description,
+            "price": float(self.price),
+            "stock": self.stock,
+            "category_id": self.category_id,
+            "category": self.category.name,
+            "created_at": self.created_at.isoformat(),
+        }

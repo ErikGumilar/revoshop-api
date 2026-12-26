@@ -2,6 +2,9 @@ from revoshop.extensions import db
 
 ORDER_STATUSES = ("pending", "paid", "shipped", "completed", "cancelled")
 
+# An order is active until it is completed or cancelled.
+ACTIVE_STATUSES = ("pending", "paid", "shipped")
+
 # Association table for the many-to-many relationship between orders and
 # products. The composite primary key stops a product appearing twice in one
 # order. unit_price is the price at the time of purchase.
