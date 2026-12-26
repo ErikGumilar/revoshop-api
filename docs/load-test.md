@@ -13,7 +13,7 @@ The simulation starts with 50 users and grows to 100, 150, and 200. Each user lo
 | 50 | 387 | 0 | 14 ms | 270 ms |
 | 100 | 759 | 0 | 14 ms | 210 ms |
 | 150 | 1,106 | 0 | 13 ms | 190 ms |
-| 200 | 2,268 | 0 | 13 ms | 180 ms |
+| 200 | 2,361 | 0 | 13 ms | 180 ms |
 
 ## Per endpoint
 
