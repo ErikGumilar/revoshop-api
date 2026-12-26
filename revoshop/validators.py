@@ -68,6 +68,13 @@ def validate_registration(data):
     return None, None
 
 
+def validate_login(data):
+    for field in ("email", "password"):
+        if not isinstance(data.get(field), str) or not data[field].strip():
+            return f"{field} is required and must be a non-empty string", 400
+    return None, None
+
+
 PRODUCT_FIELDS = ("name", "price", "category_id", "stock", "description")
 
 

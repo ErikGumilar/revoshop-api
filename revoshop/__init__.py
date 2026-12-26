@@ -17,11 +17,12 @@ def create_app(config=None):
     migrate.init_app(app, db)
 
     from revoshop.cli import register_commands
+    from revoshop.routes.auth import auth_bp
     from revoshop.routes.categories import categories_bp
     from revoshop.routes.products import products_bp
     from revoshop.routes.users import users_bp
 
-    for blueprint in (categories_bp, products_bp, users_bp):
+    for blueprint in (auth_bp, categories_bp, products_bp, users_bp):
         app.register_blueprint(blueprint)
     register_error_handlers(app)
     register_commands(app)
