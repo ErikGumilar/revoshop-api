@@ -15,13 +15,14 @@ def create_app():
     db.init_app(app)
     migrate.init_app(app, db)
 
-    from revoshop import models  # noqa: F401  (registers the tables)
+    from revoshop.cli import register_commands
     from revoshop.routes.products import products_bp
     from revoshop.routes.users import users_bp
 
     app.register_blueprint(products_bp)
     app.register_blueprint(users_bp)
     register_error_handlers(app)
+    register_commands(app)
 
     @app.route("/health/db")
     def database_health():
