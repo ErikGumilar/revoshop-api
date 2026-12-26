@@ -73,4 +73,25 @@ CREATE TABLE orders (
 
 CREATE INDEX ix_orders_user_id ON orders (user_id);
 
+-- Junction table: one order has many products, one product is in many orders.
+-- The composite primary key stops the same product appearing twice in an order.
+-- unit_price is a snapshot, so a later price change does not rewrite history.
+CREATE TABLE order_items (
+    order_id   INTEGER        NOT NULL,
+    product_id INTEGER        NOT NULL,
+    quantity   INTEGER        NOT NULL DEFAULT 1,
+    unit_price NUMERIC(12, 2) NOT NULL,
+
+    CONSTRAINT pk_order_items PRIMARY KEY (order_id, product_id),
+    CONSTRAINT fk_order_items_order_id_orders
+        FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
+    CONSTRAINT fk_order_items_product_id_products
+        FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE RESTRICT,
+    CONSTRAINT ck_order_items_quantity_positive CHECK (quantity > 0),
+    CONSTRAINT ck_order_items_unit_price_non_negative CHECK (unit_price >= 0)
+);
+
+-- The primary key already covers lookups by order_id.
+CREATE INDEX ix_order_items_product_id ON order_items (product_id);
+
 COMMIT;
