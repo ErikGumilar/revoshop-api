@@ -3,6 +3,7 @@ from flask import Flask, jsonify
 from sqlalchemy import text
 
 from revoshop.config import load_config
+from revoshop.errors import register_error_handlers
 from revoshop.extensions import db, migrate
 
 
@@ -16,8 +17,11 @@ def create_app():
 
     from revoshop import models  # noqa: F401  (registers the tables)
     from revoshop.routes.products import products_bp
+    from revoshop.routes.users import users_bp
 
     app.register_blueprint(products_bp)
+    app.register_blueprint(users_bp)
+    register_error_handlers(app)
 
     @app.route("/health/db")
     def database_health():
