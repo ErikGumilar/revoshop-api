@@ -7,9 +7,10 @@ from revoshop.errors import register_error_handlers
 from revoshop.extensions import db, migrate
 
 
-def create_app():
+def create_app(config=None):
+    """Build the app. Tests pass their own config; otherwise .env is used."""
     app = Flask(__name__)
-    app.config.from_mapping(load_config())
+    app.config.from_mapping(load_config() if config is None else config)
 
     # Same effect as db = SQLAlchemy(app), split so models can import db.
     db.init_app(app)

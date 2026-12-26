@@ -19,5 +19,11 @@ def load_config():
     return {
         "SECRET_KEY": require_env("SECRET_KEY"),
         "SQLALCHEMY_DATABASE_URI": require_env("DATABASE_URL"),
+        # Reuse connections, replace dead ones, and leave room for busy moments.
+        "SQLALCHEMY_ENGINE_OPTIONS": {
+            "pool_pre_ping": True,
+            "pool_size": 10,
+            "max_overflow": 20,
+        },
         "DEBUG": os.getenv("FLASK_DEBUG", "0") == "1",
     }

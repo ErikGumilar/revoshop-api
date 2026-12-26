@@ -1,9 +1,8 @@
 from flask import Blueprint, jsonify
-from sqlalchemy.exc import IntegrityError
 
 from revoshop.errors import error_response
 from revoshop.extensions import db
-from revoshop.helpers import read_json
+from revoshop.helpers import commit_or_error, read_json
 from revoshop.models import User
 from revoshop.validators import validate_registration
 
@@ -20,12 +19,10 @@ def register_user():
     # The role is never read from the request, or anyone could become admin.
     user = User(username=data["username"].strip(), email=data["email"].strip().lower())
     user.set_password(data["password"])
-    try:
-        db.session.add(user)
-        db.session.commit()
-    except IntegrityError:
-        db.session.rollback()
-        return error_response("username or email is already registered", 409)
+    db.session.add(user)
+    failure = commit_or_error("username or email is already registered")
+    if failure:
+        return failure
     return jsonify(user.to_dict()), 201
 
 
