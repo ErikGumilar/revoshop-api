@@ -34,4 +34,26 @@ CREATE TABLE categories (
     CONSTRAINT uq_categories_name UNIQUE (name)
 );
 
+-- One category has many products. A category that still has products
+-- cannot be deleted (RESTRICT), so no product silently loses its category.
+CREATE TABLE products (
+    id          SERIAL,
+    category_id INTEGER        NOT NULL,
+    name        VARCHAR(150)   NOT NULL,
+    description TEXT,
+    price       NUMERIC(12, 2) NOT NULL,
+    stock       INTEGER        NOT NULL DEFAULT 0,
+    is_active   BOOLEAN        NOT NULL DEFAULT TRUE,
+    created_at  TIMESTAMPTZ    NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT pk_products PRIMARY KEY (id),
+    CONSTRAINT fk_products_category_id_categories
+        FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT,
+    CONSTRAINT ck_products_price_non_negative CHECK (price >= 0),
+    CONSTRAINT ck_products_stock_non_negative CHECK (stock >= 0)
+);
+
+-- PostgreSQL does not index foreign keys by itself.
+CREATE INDEX ix_products_category_id ON products (category_id);
+
 COMMIT;
