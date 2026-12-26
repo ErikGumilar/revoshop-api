@@ -14,19 +14,37 @@ MAX_PRICE = Decimal("9999999999.99")  # NUMERIC(12, 2)
 EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 
-def check_text(data, field, maximum, minimum=1):
+def check_storable(value, field):
+    """PostgreSQL text cannot hold NUL or half of a surrogate pair."""
+    if "\x00" in value or any("\ud800" <= character <= "\udfff" for character in value):
+        return f"{field} contains a character that cannot be stored", 400
+    return None, None
+
+
+def check_required_text(data, field):
     value = data.get(field)
     if not isinstance(value, str) or not value.strip():
         return f"{field} is required and must be a non-empty string", 400
+    return check_storable(value, field)
+
+
+def check_text(data, field, maximum, minimum=1):
+    message, status = check_required_text(data, field)
+    if message:
+        return message, status
+    value = data[field]
     if not minimum <= len(value.strip()) <= maximum:
         return f"{field} must be {minimum} to {maximum} characters long", 422
     return None, None
 
 
 def check_optional_text(data, field):
-    if data.get(field) is not None and not isinstance(data[field], str):
+    value = data.get(field)
+    if value is None:
+        return None, None
+    if not isinstance(value, str):
         return f"{field} must be a string", 400
-    return None, None
+    return check_storable(value, field)
 
 
 def check_integer(value, field, minimum):
@@ -61,20 +79,27 @@ def first_problem(checks):
 
 
 def validate_registration(data):
-    for field, minimum, maximum in (("username", 3, 50), ("email", 5, 255), ("password", 8, 128)):
-        message, status = check_text(data, field, maximum, minimum)
-        if message:
-            return message, status
+    message, status = first_problem(
+        [
+            lambda: check_text(data, "username", 50, minimum=3),
+            lambda: check_text(data, "email", 255, minimum=5),
+            lambda: check_text(data, "password", 128, minimum=8),
+        ]
+    )
+    if message:
+        return message, status
     if not EMAIL_PATTERN.fullmatch(data["email"].strip()):
         return "email is not a valid email address", 422
     return None, None
 
 
 def validate_login(data):
-    for field in ("email", "password"):
-        if not isinstance(data.get(field), str) or not data[field].strip():
-            return f"{field} is required and must be a non-empty string", 400
-    return None, None
+    return first_problem(
+        [
+            lambda: check_required_text(data, "email"),
+            lambda: check_required_text(data, "password"),
+        ]
+    )
 
 
 PRODUCT_FIELDS = ("name", "price", "category_id", "stock", "description")
