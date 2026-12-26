@@ -42,6 +42,18 @@ After:
 
 ## Checkpoint 3: complete API
 
+**Create, update, read, and delete a product in Postman, and the deletion guard**
+
+![POST /products](screenshots/checkpoint-3/01-postman-post-product.jpg)
+![PUT /products/23](screenshots/checkpoint-3/03-postman-put-product.jpg)
+![GET /products/23](screenshots/checkpoint-3/02-postman-get-product.jpg)
+![DELETE /products/23](screenshots/checkpoint-3/04-postman-delete-product.jpg)
+![DELETE /products/7 is refused](screenshots/checkpoint-3/05-postman-delete-blocked.jpg)
+
+**Tables and constraints in pgAdmin**
+
+![Tables and constraints](screenshots/checkpoint-3/06-pgadmin-tables-and-constraints.jpg)
+
 **The whole Postman collection, run against the local API**
 
 22 requests and 34 checks, 0 failures:

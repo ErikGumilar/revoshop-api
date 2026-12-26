@@ -183,13 +183,28 @@ docs/                   ERD, evidence, load-test results, screenshots
 
 ## Screenshots
 
-**GET** a product, and **POST** a new user, in Postman:
+One product from start to finish in Postman. **POST** creates it:
 
-![GET request in Postman](docs/screenshots/checkpoint-2/05-postman-get-product-by-id.jpg)
-![POST request in Postman](docs/screenshots/checkpoint-2/06-postman-register-user.jpg)
+![POST /products](docs/screenshots/checkpoint-3/01-postman-post-product.jpg)
 
-The local tables in pgAdmin:
+**PUT** changes its price and stock:
 
-![Tables in pgAdmin](docs/screenshots/checkpoint-2/03-order-items-many-to-many.jpg)
+![PUT /products/23](docs/screenshots/checkpoint-3/03-postman-put-product.jpg)
+
+**GET** shows that the change was saved:
+
+![GET /products/23](docs/screenshots/checkpoint-3/02-postman-get-product.jpg)
+
+**DELETE** removes it:
+
+![DELETE /products/23](docs/screenshots/checkpoint-3/04-postman-delete-product.jpg)
+
+**DELETE** is refused for a product in an active order:
+
+![DELETE /products/7 is refused](docs/screenshots/checkpoint-3/05-postman-delete-blocked.jpg)
+
+The local tables and their constraints in pgAdmin:
+
+![Tables in pgAdmin](docs/screenshots/checkpoint-3/06-pgadmin-tables-and-constraints.jpg)
 
 The [evidence page](docs/evidence.md) has all screenshots and the full Postman run.
