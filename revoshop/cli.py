@@ -2,7 +2,8 @@
 import click
 
 from revoshop.extensions import db
-from revoshop.models import Order, Product, User, order_items
+from revoshop.models import Order, Product, User
+from revoshop.stock import set_items
 
 
 def register_commands(app):
@@ -17,21 +18,9 @@ def register_commands(app):
         if user is None or len(products) < 3:
             raise click.ClickException("Load database/seed.sql first.")
 
-        order = Order(user=user)
+        order = Order(user_id=user.id)
+        set_items(order, {product.id: count for count, product in enumerate(products, start=1)})
         db.session.add(order)
-        db.session.flush()  # the database assigns order.id here
-        db.session.execute(
-            db.insert(order_items),
-            [
-                {
-                    "order_id": order.id,
-                    "product_id": product.id,
-                    "quantity": quantity,
-                    "unit_price": product.price,
-                }
-                for quantity, product in enumerate(products, start=1)
-            ],
-        )
         db.session.commit()
 
         click.echo(f"Order {order.id} for {user.username}:")
