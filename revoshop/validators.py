@@ -7,6 +7,8 @@ but its value breaks a rule.
 import re
 from decimal import Decimal
 
+from revoshop.models import ORDER_STATUSES
+
 MAX_INTEGER = 2_147_483_647  # PostgreSQL INTEGER
 MAX_PRICE = Decimal("9999999999.99")  # NUMERIC(12, 2)
 EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
@@ -106,3 +108,41 @@ def validate_category(data, partial=False):
     if "name" in data or not partial:
         checks.insert(0, lambda: check_text(data, "name", 100))
     return first_problem(checks)
+
+
+def check_order_items(items):
+    if not isinstance(items, list) or not items:
+        return "items is required and must be a non-empty list", 400
+    seen = set()
+    for position, item in enumerate(items, start=1):
+        if not isinstance(item, dict):
+            return f"item {position} must be an object with product_id and quantity", 400
+        for field in ("product_id", "quantity"):
+            message, status = check_integer(item.get(field), field, 1)
+            if message:
+                return f"item {position}: {message}", status
+        if item["product_id"] in seen:
+            return f"item {position}: product {item['product_id']} is listed twice", 422
+        seen.add(item["product_id"])
+    return None, None
+
+
+def validate_new_order(data):
+    return first_problem(
+        [
+            lambda: check_integer(data.get("user_id"), "user_id", 1),
+            lambda: check_order_items(data.get("items")),
+        ]
+    )
+
+
+def validate_order_update(data):
+    if "status" not in data and "items" not in data:
+        return "Send at least one of: status, items", 400
+    if "items" in data:
+        message, status = check_order_items(data["items"])
+        if message:
+            return message, status
+    if "status" in data and data["status"] not in ORDER_STATUSES:
+        return f"status must be one of: {', '.join(ORDER_STATUSES)}", 422
+    return None, None

@@ -10,6 +10,7 @@ import sqlite3
 import pytest
 from sqlalchemy import event
 from sqlalchemy.engine import Engine, make_url
+from werkzeug.security import generate_password_hash
 
 from revoshop import create_app
 from revoshop.extensions import db
@@ -17,6 +18,7 @@ from revoshop.models import Category, Product, User
 
 DATABASE_URL = os.getenv("TEST_DATABASE_URL", "sqlite:///:memory:")
 PASSWORD = "test-password-1"
+PASSWORD_HASH = generate_password_hash(PASSWORD)  # slow on purpose, so done once
 
 
 @event.listens_for(Engine, "connect")
@@ -51,9 +53,8 @@ def app():
 def fill_database():
     """Ids: users ani=1, budi=2; categories 1-3; products 1-3."""
     for username in ("ani", "budi"):
-        user = User(username=username, email=f"{username}@example.com")
-        user.set_password(PASSWORD)
-        db.session.add(user)
+        email = f"{username}@example.com"
+        db.session.add(User(username=username, email=email, password_hash=PASSWORD_HASH))
         db.session.flush()
 
     for name in ("Electronics", "Books", "Empty"):

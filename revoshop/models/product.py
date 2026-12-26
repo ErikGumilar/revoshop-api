@@ -43,3 +43,13 @@ class Product(db.Model):
             "category": self.category.name,
             "created_at": self.created_at.isoformat(),
         }
+
+    def to_summary(self):
+        """Details for an order item. The current price and stock are left out,
+        because they say nothing about what the customer paid."""
+        return {
+            "id": self.id,
+            "name": self.name,
+            "description": self.description,
+            "category": self.category.name,
+        }

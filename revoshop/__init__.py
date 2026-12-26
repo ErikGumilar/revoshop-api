@@ -19,10 +19,11 @@ def create_app(config=None):
     from revoshop.cli import register_commands
     from revoshop.routes.auth import auth_bp
     from revoshop.routes.categories import categories_bp
+    from revoshop.routes.orders import orders_bp
     from revoshop.routes.products import products_bp
     from revoshop.routes.users import users_bp
 
-    for blueprint in (auth_bp, categories_bp, products_bp, users_bp):
+    for blueprint in (auth_bp, categories_bp, orders_bp, products_bp, users_bp):
         app.register_blueprint(blueprint)
     register_error_handlers(app)
     register_commands(app)
