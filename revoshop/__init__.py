@@ -3,7 +3,7 @@ from flask import Flask, jsonify
 from sqlalchemy import text
 
 from revoshop.config import load_config
-from revoshop.extensions import db
+from revoshop.extensions import db, migrate
 
 
 def create_app():
@@ -12,6 +12,7 @@ def create_app():
 
     # Same effect as db = SQLAlchemy(app), split so models can import db.
     db.init_app(app)
+    migrate.init_app(app, db)
 
     from revoshop import models  # noqa: F401  (registers the tables)
     from revoshop.routes.products import products_bp
