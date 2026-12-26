@@ -13,6 +13,7 @@ def create_app():
     # Same effect as db = SQLAlchemy(app), split so models can import db.
     db.init_app(app)
 
+    from revoshop import models  # noqa: F401  (registers the tables)
     from revoshop.routes.products import products_bp
 
     app.register_blueprint(products_bp)
