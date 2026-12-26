@@ -56,4 +56,21 @@ CREATE TABLE products (
 -- PostgreSQL does not index foreign keys by itself.
 CREATE INDEX ix_products_category_id ON products (category_id);
 
+-- One user places many orders. Orders are business history, so a user
+-- who has orders cannot be deleted.
+CREATE TABLE orders (
+    id         SERIAL,
+    user_id    INTEGER     NOT NULL,
+    status     VARCHAR(20) NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT pk_orders PRIMARY KEY (id),
+    CONSTRAINT fk_orders_user_id_users
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,
+    CONSTRAINT ck_orders_status_allowed
+        CHECK (status IN ('pending', 'paid', 'shipped', 'completed', 'cancelled'))
+);
+
+CREATE INDEX ix_orders_user_id ON orders (user_id);
+
 COMMIT;
