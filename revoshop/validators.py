@@ -87,3 +87,15 @@ def validate_product(data, partial=False):
     return first_problem(
         check for field, check in checks.items() if field in data or field in required
     )
+
+
+CATEGORY_FIELDS = ("name", "description")
+
+
+def validate_category(data, partial=False):
+    if partial and not any(field in data for field in CATEGORY_FIELDS):
+        return f"Send at least one of: {', '.join(CATEGORY_FIELDS)}", 400
+    checks = [lambda: check_optional_text(data, "description")]
+    if "name" in data or not partial:
+        checks.insert(0, lambda: check_text(data, "name", 100))
+    return first_problem(checks)
