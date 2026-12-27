@@ -4,6 +4,7 @@ Flask-Migrate==4.1.0
 SQLAlchemy==2.1.10
 psycopg[binary]==3.3.11
 python-dotenv==1.2.4
+flask-cors==6.0.5
 
 # Tests
 pytest==9.2.0
