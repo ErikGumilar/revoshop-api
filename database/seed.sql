@@ -1,4 +1,4 @@
--- Sample data for local development.
+-- Sample data for local development and for the public demo.
 --
 -- WARNING: this file empties all five tables first, so it can be run again
 -- at any time and always ends with the same rows and ids.

@@ -1,12 +1,42 @@
 """Extra `flask` commands."""
 import click
 
+from revoshop.config import BASE_DIR
 from revoshop.extensions import db
-from revoshop.models import Order, Product, User
+from revoshop.models import Category, Order, Product, User
 from revoshop.stock import set_items
+
+SEED_FILE = BASE_DIR / "database" / "seed.sql"
+
+
+def has_data():
+    return any(
+        db.session.scalar(db.select(model.id).limit(1)) is not None
+        for model in (User, Category, Product)
+    )
 
 
 def register_commands(app):
+    @app.cli.command("seed")
+    @click.option("--reset", is_flag=True, help="Empty the tables first, even if they hold data.")
+    def seed(reset):
+        """Load database/seed.sql into an empty database."""
+        if reset:
+            target = f"{db.engine.url.database} on {db.engine.url.host}"
+            click.confirm(f"This deletes all data in {target}. Continue?", abort=True)
+        elif has_data():
+            click.echo("The database already holds data, so nothing was changed.")
+            return
+
+        # End our own transaction, or its locks would block TRUNCATE in the file.
+        db.session.remove()
+        connection = db.engine.raw_connection()
+        try:
+            connection.cursor().execute(SEED_FILE.read_text(encoding="utf-8"))
+        finally:
+            connection.close()
+        click.echo("Sample data loaded.")
+
     @app.cli.command("demo-order")
     @click.option("--username", default="hendra_wijaya", show_default=True)
     def demo_order(username):
@@ -16,7 +46,7 @@ def register_commands(app):
             db.select(Product).where(Product.is_active).order_by(Product.id).limit(3)
         ).all()
         if user is None or len(products) < 3:
-            raise click.ClickException("Load database/seed.sql first.")
+            raise click.ClickException("Load the sample data first: flask seed")
 
         order = Order(user_id=user.id)
         set_items(order, {product.id: count for count, product in enumerate(products, start=1)})
