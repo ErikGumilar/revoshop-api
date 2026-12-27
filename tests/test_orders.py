@@ -77,11 +77,26 @@ def test_list_orders_returns_only_the_orders_of_that_user(client):
     assert response.get_json() == [first]
 
 
-@pytest.mark.parametrize("query, status", [("", 400), ("?user_id=abc", 400), ("?user_id=99", 404)])
-def test_list_orders_needs_an_existing_user(client, query, status):
+def test_list_orders_without_a_user_returns_the_full_list(client):
+    assert client.get("/orders").get_json() == []
+    placed = [place_order(client).get_json(), place_order(client, user_id=2).get_json()]
+    response = client.get("/orders")
+    assert response.status_code == 200
+    assert response.get_json() == placed
+
+
+@pytest.mark.parametrize(
+    "query, status, message",
+    [
+        ("?user_id=abc", 400, "user_id must be an integer"),
+        ("?user_id=", 400, "user_id must be an integer"),
+        ("?user_id=99", 404, "User 99 not found"),
+    ],
+)
+def test_list_orders_with_an_invalid_user_is_rejected(client, query, status, message):
     response = client.get(f"/orders{query}")
     assert response.status_code == status
-    assert "ser" in response.get_json()["error"]
+    assert message in response.get_json()["error"]
 
 
 @pytest.mark.parametrize("method", ["get", "put", "delete"])

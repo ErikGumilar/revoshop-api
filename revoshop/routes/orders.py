@@ -47,15 +47,9 @@ def create_order():
 
 @orders_bp.route("", methods=["GET"])
 def list_orders():
-    """List the orders of the current user, sent as ?user_id=<id>."""
-    user_id = request.args.get("user_id", type=int)
-    if user_id is None:
-        return error_response("user_id is required, for example /orders?user_id=1", 400)
-    find_user(user_id)
-
-    orders = db.session.scalars(
+    """List every order, or with ?user_id=<id> only those of the current user."""
+    query = (
         db.select(Order)
-        .where(Order.user_id == user_id)
         # Load items, products and categories up front instead of row by row.
         .options(
             db.selectinload(Order.items)
@@ -64,7 +58,13 @@ def list_orders():
         )
         .order_by(Order.id)
     )
-    return jsonify([order.to_dict() for order in orders]), 200
+    if "user_id" in request.args:
+        user_id = request.args.get("user_id", type=int)
+        if user_id is None:
+            return error_response("user_id must be an integer, for example /orders?user_id=1", 400)
+        query = query.where(Order.user_id == find_user(user_id).id)
+
+    return jsonify([order.to_dict() for order in db.session.scalars(query)]), 200
 
 
 @orders_bp.route("/<int:order_id>", methods=["GET"])
