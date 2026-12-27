@@ -2,19 +2,29 @@
 
 ## Overview
 
-RevoShop is the backend of an online store. Customers register, browse products by category, and place orders. The store manages its catalogue, and the API keeps orders, prices, and stock consistent. It is a REST API built with Flask on a PostgreSQL database, and it runs locally.
+RevoShop is an online store API. It manages users, products, categories, orders, and order items through a RESTful interface built with Flask and backed by PostgreSQL. Customers register, browse products by category, and place orders; the API keeps prices and stock consistent.
 
-The project was built in three checkpoints: database design (tag `checkpoint-1`), the Flask and SQLAlchemy layer (`checkpoint-2`), and the complete API with tests (`checkpoint-3`).
+| | |
+|---|---|
+| **Live API and interactive documentation** | https://revoshop-api.vercel.app |
+| **Example** | [GET /products](https://revoshop-api.vercel.app/products), [GET /categories/1](https://revoshop-api.vercel.app/categories/1), [GET /orders/1](https://revoshop-api.vercel.app/orders/1) |
+| **Database check** | [GET /health/db](https://revoshop-api.vercel.app/health/db) |
+
+The first request after a quiet period can take a few seconds, because the free database goes to sleep when nobody uses it. The live data is sample data that anyone can change, so do not enter real personal details.
+
+The project was built in steps: database design (tag `checkpoint-1`), the Flask and SQLAlchemy layer (`checkpoint-2`), the complete local API with tests (`checkpoint-3`), and the deployment (`final`).
 
 ## Features
 
 - **Full CRUD** for products, categories, and orders, plus user registration and login.
+- **Interactive documentation** on the home page, in the style of the [Pet Store API](https://petstore.swagger.io/): open an endpoint, choose **Try it out**, and send a real request.
 - **Many-to-many orders and products** through the `order_items` association table, which also stores the quantity and the price at the time of purchase.
 - **Data validation** on every write. Messages name the field and the rule that was broken.
 - **Error handling with `try/except`** around every commit, with a rollback on failure. Every error is JSON: `{"error": "message"}`.
 - **Deletion guard:** a product cannot be deleted while an active order (`pending`, `paid`, or `shipped`) contains it. A product that appears only in finished orders disappears from the shop but stays visible in those orders. A category cannot be deleted while products use it.
 - **Safe stock:** an order reduces stock, and cancelling or deleting an unshipped order returns it. Two customers cannot buy the same last item.
-- **Migrations** with Flask-Migrate, including one that adds `users.role` to existing data.
+- **Migrations** with Flask-Migrate, including one that adds `users.role` to existing data. Every deployment applies new migrations by itself.
+- **Ready for a frontend:** CORS lets a web application on another domain call the API.
 
 ## Technologies
 
@@ -27,7 +37,10 @@ The project was built in three checkpoints: database design (tag `checkpoint-1`)
 | pgAdmin 4 | Creating and inspecting the database |
 | pytest | Automated tests |
 | python-dotenv | Settings from `.env` |
-| Postman, Locust | Manual API tests and load simulation |
+| gunicorn | Production server for hosts that run a start command |
+| Vercel and Neon | Hosting of the API and of the PostgreSQL database |
+| Flask-CORS, Swagger UI | Access for browser frontends, and the documentation page |
+| Postman, Locust | API tests by hand and load simulation |
 
 ## Run the project locally
 
@@ -62,15 +75,15 @@ You need Python 3.11 or newer, Git, and PostgreSQL 14 or newer with pgAdmin 4.
    flask db upgrade
    ```
 
-6. **Load the sample data** (optional). This empties the tables first:
+6. **Load the sample data.** This only fills an empty database. To start over later, use `flask seed --reset`, which deletes everything first:
 
    ```bash
-   psql -h localhost -U postgres -d revoshop_db -f database/seed.sql
+   flask seed
    ```
 
    Every sample account uses the password `RevoShop123!`, for example `ani.lestari@example.com`.
 
-7. **Start the API** and open <http://127.0.0.1:5000/health/db> to check the database connection:
+7. **Start the API** and open <http://127.0.0.1:5000> for the documentation page, or <http://127.0.0.1:5000/health/db> to check the database connection:
 
    ```bash
    flask run
@@ -101,10 +114,11 @@ flask db upgrade
 | `PUT /categories/<id>` | Update | 200 | 400, 404, 409, 422 |
 | `DELETE /categories/<id>` | Delete, unless products use it | 200 | 404, 409 |
 | `POST /orders` | Place an order (`user_id`, `items`) | 201 | 400, 404, 409, 422 |
-| `GET /orders?user_id=<id>` | List the orders of the current user | 200 | 400, 404 |
+| `GET /orders?user_id=<id>` | List the orders of the current user; without `user_id`, all orders | 200 | 400, 404 |
 | `GET /orders/<id>` | Get an order with its items and product details | 200 | 404 |
 | `PUT /orders/<id>` | Change `items` while pending, or move `status` forward | 200 | 400, 404, 409, 422 |
 | `DELETE /orders/<id>` | Delete an order | 200 | 404 |
+| `GET /health/db` | Check the database connection | 200 | 503 |
 
 **Status codes:** 400 means a field is missing or has the wrong type, 422 means a value breaks a rule, 404 means something does not exist, and 409 means the request conflicts with existing data.
 
@@ -122,7 +136,7 @@ Example body for `POST /orders`. The server looks up the prices and calculates t
 }
 ```
 
-**Current user:** this version has no tokens or sessions, as agreed in the assignment. Logging in returns the user, and the client sends that `id` as `user_id`. Before a public release, the API must take the user from a verified token instead, or anyone could act as someone else.
+**Current user:** this version has no tokens or sessions, as agreed in the assignment. Logging in returns the user, and the client sends that `id` as `user_id`. A real store must take the user from a verified token instead, or anyone could act as someone else.
 
 ## Tests
 
@@ -130,7 +144,7 @@ Example body for `POST /orders`. The server looks up the prices and calculates t
 python -m pytest
 ```
 
-There are 152 tests. They use a temporary SQLite database, so they need no setup and never touch `revoshop_db`. Every category endpoint has happy-path and error tests in `tests/test_categories.py`.
+There are 165 tests. They use a temporary SQLite database, so they need no setup and never touch `revoshop_db`; the 2 tests that need PostgreSQL are skipped there. Every category endpoint has happy-path and error tests in `tests/test_categories.py`.
 
 To run the same tests on PostgreSQL, create an empty database whose name ends in `_test`:
 
@@ -138,13 +152,37 @@ To run the same tests on PostgreSQL, create an empty database whose name ends in
 TEST_DATABASE_URL=postgresql://postgres:your_password@localhost:5432/revoshop_test python -m pytest
 ```
 
-**Postman:** import `postman/RevoShop.postman_collection.json` and run the collection. Its 22 requests create, read, update, and delete everything from start to finish.
+**Postman:** import `postman/RevoShop.postman_collection.json` and run the collection. Its 23 requests create, read, update, and delete everything from start to finish. To test the live API, change the collection variable `base_url` to `https://revoshop-api.vercel.app`.
 
 **Load simulation:** from 50 to 200 simultaneous users, with no failed requests. See [the results](docs/load-test.md). Run it against a separate database, not `revoshop_db`:
 
 ```bash
+pip install -r loadtest/requirements.txt
 locust -f loadtest/locustfile.py --headless --host http://127.0.0.1:5000
 ```
+
+## Deployment
+
+Every push to `main` is deployed. Vercel installs `requirements.txt` and then runs the build command from `vercel.json`:
+
+```bash
+python -m flask db upgrade && python -m flask seed
+```
+
+This applies new migrations to the hosted database and loads the sample data the first time. If a migration fails, the deployment stops and the previous version stays online.
+
+| Setting | Value |
+|---|---|
+| API | Vercel, Python 3.15 (`.python-version`), entry point `app` in `app.py` |
+| Database | Neon PostgreSQL |
+| Region | Washington, D.C. for both. One request runs several queries, so the API must be close to its database |
+| `DATABASE_URL` | Filled in by the Neon integration |
+| `SECRET_KEY` | A random value that is only used in production |
+| `FLASK_DEBUG` | Not set, so debug mode is off |
+
+The secrets exist only in the project settings on Vercel, never in this repository.
+
+On a host that runs a start command, such as Render, use `gunicorn app:app` after the same two commands.
 
 ## Database
 
@@ -156,6 +194,7 @@ The [ERD page](docs/erd.md) explains the relationships and the design decisions.
 |---|---|
 | `flask db history` | List the migrations |
 | `flask db check` | Confirm that the models and the database match |
+| `flask seed` | Load the sample data into an empty database |
 | `flask demo-order` | Create one order linked to three products |
 
 ## Project structure
@@ -165,6 +204,7 @@ app.py                  Entry point for flask run
 revoshop/
   __init__.py           create_app(): wires everything together
   config.py             Settings from environment variables and .env
+  static/openapi.json   Description of every endpoint, shown on the home page
   extensions.py         db (SQLAlchemy) and migrate (Flask-Migrate)
   models/               One file per table; order_items is a db.Table()
   routes/               One blueprint per resource
@@ -172,36 +212,41 @@ revoshop/
   stock.py              Keeps product stock in step with orders
   helpers.py            Reading JSON, and committing with try/except
   errors.py             JSON error responses
-  cli.py                The demo-order command
+  cli.py                The seed and demo-order commands
 migrations/             0001 creates the tables, 0002 adds users.role
 database/               SQL schema, sample data, and queries
 tests/                  pytest suite
 loadtest/               Locust simulation
 postman/                Postman collection
 docs/                   ERD, evidence, load-test results, screenshots
+vercel.json             Region and build command of the deployment
 ```
 
 ## Screenshots
 
-One product from start to finish in Postman. **POST** creates it:
+One product from start to finish on the live API, in Postman. **POST** creates it:
 
-![POST /products](docs/screenshots/checkpoint-3/01-postman-post-product.jpg)
+![POST /products](docs/screenshots/final/01-live-post-product.jpg)
+
+**GET** reads it back:
+
+![GET /products/26](docs/screenshots/final/02-live-get-product.jpg)
 
 **PUT** changes its price and stock:
 
-![PUT /products/23](docs/screenshots/checkpoint-3/03-postman-put-product.jpg)
-
-**GET** shows that the change was saved:
-
-![GET /products/23](docs/screenshots/checkpoint-3/02-postman-get-product.jpg)
+![PUT /products/26](docs/screenshots/final/03-live-put-product.jpg)
 
 **DELETE** removes it:
 
-![DELETE /products/23](docs/screenshots/checkpoint-3/04-postman-delete-product.jpg)
+![DELETE /products/26](docs/screenshots/final/04-live-delete-product.jpg)
 
 **DELETE** is refused for a product in an active order:
 
-![DELETE /products/7 is refused](docs/screenshots/checkpoint-3/05-postman-delete-blocked.jpg)
+![DELETE /products/7 is refused](docs/screenshots/final/05-live-delete-blocked.jpg)
+
+The hosted database with all tables live:
+
+![Tables of the hosted database](docs/screenshots/final/06-hosted-database-tables.jpg)
 
 The local tables and their constraints in pgAdmin:
 
