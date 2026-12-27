@@ -620,6 +620,35 @@
           }
         },
         {
+          "name": "List every order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "const ids = pm.response.json().map(order => String(order.id));",
+                  "pm.test(\"my order is in the full list\", () => pm.expect(ids).to.include(String(pm.collectionVariables.get(\"order_id\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        },
+        {
           "name": "Get the order with its items",
           "event": [
             {
