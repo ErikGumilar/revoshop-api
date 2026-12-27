@@ -6,8 +6,8 @@ psycopg[binary]==3.3.11
 python-dotenv==1.2.4
 flask-cors==6.0.5
 
+# Production server (Linux and macOS only; on Windows use `flask run`)
+gunicorn==27.0.1
+
 # Tests
 pytest==9.2.0
-
-# Load test
-locust==2.48.0

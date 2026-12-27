@@ -1,0 +1,2 @@
+# Install this next to the requirements.txt of the project to run the load simulation.
+locust==2.48.0
