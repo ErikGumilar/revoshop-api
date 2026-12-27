@@ -58,7 +58,7 @@ You need Python 3.11 or newer, Git, and PostgreSQL 14 or newer with pgAdmin 4.
    ```bash
    python -m venv venv
    source venv/Scripts/activate      # Windows Git Bash; macOS/Linux: source venv/bin/activate
-   pip install -r requirements.txt
+   python -m pip install -r requirements.txt
    ```
 
 3. **Create the database.** In pgAdmin, right-click **Databases**, choose **Create > Database...**, enter `revoshop_db`, and save.
@@ -74,6 +74,8 @@ You need Python 3.11 or newer, Git, and PostgreSQL 14 or newer with pgAdmin 4.
    ```bash
    flask db upgrade
    ```
+
+   If Windows answers `Permission denied` the first time, it is still checking the new file. Run the command again, or write `python -m flask` instead of `flask`.
 
 6. **Load the sample data.** This only fills an empty database. To start over later, use `flask seed --reset`, which deletes everything first:
 
